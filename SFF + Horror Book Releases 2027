@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Books and Tea with V — Upcoming Releases</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly and cosy, like the banner — a mug of tea next to a stack of new books
+   IDEA: a bookshop's "coming soon" table, laid out month by month
+   PICTURE: your banner on top, then the covers themselves in a shelf grid
+   COLOUR and TYPE: banner slate blue, peach, white, with the mug's pink as the accent; Poppins headings, Figtree text
+   LAYOUT: slate masthead with banner, search and month jump row, then one shelf per month, detail panel on click */
+
+/* Brand colours, sampled from the banner — change them here and the whole page follows */
+:root{
+  color-scheme:light dark;
+  --slate:#3e587e;         /* banner background */
+  --slate-2:#4d6a94;       /* lighter slate for chips and toggles */
+  --slate-ink:#26384f;     /* dark slate for text on peach */
+  --peach:#efc39e;         /* "Books and Tea" lettering */
+  --pink:#fcb3b6;          /* the mug */
+  --book:#3769ae;          /* the blue book */
+  --bg:light-dark(#ffffff,#18222f);
+  --card:light-dark(#f3f5f9,#212e3f);
+  --ink:light-dark(#1e2a3a,#eef2f7);
+  --muted:light-dark(#5a6678,#a9b5c6);
+  --line:light-dark(#dde3ec,#2c3b50);
+  --link:light-dark(#3769ae,#9dbcf0);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Poppins,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0;letter-spacing:-.02em}
+a{color:var(--link)}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+
+/* ----- Masthead ----- */
+.top{background:var(--slate);color:#fff;padding:0 max(5vw,16px)}
+.banner{display:block;width:100%;max-width:1240px;height:auto;margin:0 auto;aspect-ratio:2048/600}
+.intro{max-width:1240px;margin:0 auto;padding-top:clamp(8px,2vw,20px)}
+.top h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;color:var(--peach);max-width:22ch}
+.sum{margin:12px 0 0;color:#dfe6f0;max-width:60ch}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.search{flex:1 1 260px;min-height:44px;border:0;border-radius:12px;padding:0 14px;font-size:16px;background:#fff;color:#1e2a3a}
+.months{display:flex;gap:8px;overflow-x:auto;padding:18px max(5vw,16px,calc((100% - 1240px)/2)) 22px;scrollbar-width:thin;background:var(--slate)}
+.months a{flex:none;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;background:var(--slate-2);white-space:nowrap;font-weight:600}
+.months a:hover{background:var(--peach);color:var(--slate-ink)}
+.months a b{opacity:.75;margin-left:4px}
+.navbar{background:var(--slate)}
+@media(min-width:900px){.navbar{position:sticky;top:0;z-index:2}}
+.months{padding-bottom:12px}
+/* Under the months: disclaimer (80%) beside the view switch (20%) */
+.navrow{display:grid;grid-template-columns:minmax(0,4fr) minmax(max-content,1fr);gap:20px;align-items:center;
+  padding:0 max(5vw,16px,calc((100% - 1240px)/2)) 14px}
+.navrow .views{justify-self:end}
+@media(max-width:760px){.navrow{grid-template-columns:minmax(0,1fr);gap:10px}.navrow .views{justify-self:start}}
+.disclaimer{margin:0;color:#dfe6f0;font-size:13px;line-height:1.5}
+.disclaimer b{color:var(--peach)}
+
+/* ----- Shelves ----- */
+main{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 64px}
+.month{padding-top:40px;scroll-margin-top:12px}
+.month h2{font-size:clamp(24px,3.2vw,34px);color:var(--ink);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.month h2 span{font:600 16px Figtree,sans-serif;color:var(--muted)}
+.grid{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 20px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}}
+.book{all:unset;display:block;cursor:pointer;border-radius:8px}
+.cover{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12),0 10px 24px -12px rgba(0,0,0,.45);transition:transform .2s}
+.book:hover .cover,.book:focus-visible .cover{transform:translateY(-4px)}
+@media(prefers-reduced-motion:reduce){.cover{transition:none}}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:44px 14px 14px;background:var(--slate);color:#fff}
+.ph strong{font:800 18px/1.15 Poppins,sans-serif;color:var(--peach);letter-spacing:-.01em}
+.ph small{font-size:13px;opacity:.8}
+.date{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.95);color:var(--slate-ink);font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.flag{position:absolute;right:8px;bottom:8px;background:var(--pink);color:var(--slate-ink);font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px}
+.book h3{font:700 16px/1.25 Figtree,sans-serif;margin:12px 0 2px}
+.by{color:var(--muted);font-size:14px}
+.ser{color:var(--link);font-size:13px;font-weight:600;margin-top:2px}
+.empty,.status{padding:48px 0;color:var(--muted);font-size:17px}
+
+/* ----- View switch (light pill with icons) ----- */
+.views{display:flex;gap:2px;padding:4px;border-radius:14px;background:#f2f4f7;border:1px solid #e1e5eb}
+.views button{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;
+  color:#5a6678;font-weight:700;cursor:pointer;white-space:nowrap}
+.views button svg{width:18px;height:18px;flex:none}
+.views button:hover{color:#26384f}
+.views button[aria-pressed=true]{background:#fff;color:#26384f;box-shadow:0 1px 3px rgba(30,42,58,.18)}
+
+/* ----- Hybrid view: cover in front of a taller framed panel; every panel is the same size ----- */
+.grid.hooks{grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 32px}
+@media(max-width:1000px){.grid.hooks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.grid.hooks{grid-template-columns:minmax(0,1fr);gap:32px}}
+.hookcard{display:grid;width:100%;grid-template-columns:minmax(0,43fr) minmax(0,57fr);align-items:center}
+.hookcard .cover{z-index:1}
+.panel{aspect-ratio:27/41;margin-left:-18px;padding:18px 16px 18px 32px;background:var(--slate);border:5px solid var(--peach);border-radius:4px;
+  display:flex;flex-direction:column;justify-content:center;text-align:center;color:#fff;overflow:hidden;transition:transform .2s}
+.hookcard:hover .panel,.hookcard:focus-visible .panel{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
+/* Fixed-size panel: very long hooks are cut off with "…" after 13 lines rather than stretching the box */
+.hook{margin:0;padding:0 3px;font:italic 700 14px/1.45 Figtree,sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:13;overflow:hidden}
+.panel .pt{font:800 17px/1.2 Poppins,sans-serif;color:var(--peach)}
+.panel .pa{margin-top:6px;color:#dfe6f0;font-size:14px}
+
+/* ----- Detail panel ----- */
+dialog{border:0;padding:0;border-radius:14px;max-width:min(860px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(20,30,45,.72)}
+.dl{display:grid;grid-template-columns:240px 1fr;gap:28px;padding:28px}
+@media(max-width:600px){.dl{grid-template-columns:1fr;padding:20px}.dl .cover{max-width:200px}}
+.dl h2{font-size:clamp(26px,4vw,36px)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:18px 0;font-size:15px}
+.facts dt{color:var(--muted)}.facts dd{margin:0}
+.desc p{margin:0 0 12px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--peach);color:var(--slate-ink);text-decoration:none;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);cursor:pointer}
+.btn small{font-size:13px;font-weight:600;opacity:.8;margin-left:6px}
+.btn.amz{background:var(--slate);color:#fff}                       /* Amazon: slate, so it reads differently from Bookshop.org */
+.btn.off{background:var(--card);color:var(--muted);border:1px dashed var(--line);cursor:not-allowed}   /* Unavailable */
+.note{color:var(--muted);font-size:14px;margin-top:10px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:24px max(5vw,16px);text-align:center}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <!-- Banner hosted on Google Drive. If the first address fails, the second one is tried. -->
+  <img class="banner" src="https://lh3.googleusercontent.com/d/1S3WroROj34JFvlQXS1-CIXlnjgfkATEO=w2048"
+       onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1S3WroROj34JFvlQXS1-CIXlnjgfkATEO&amp;sz=w2048'"
+       alt="Books and Tea with V">
+  <div class="intro">
+  <h1>Upcoming fantasy, sci&#8209;fi &amp; horror releases</h1>
+  <p class="sum" id="sum">Loading the calendar…</p>
+  <div class="tools">
+    <input class="search" id="q" type="search" placeholder="Search title, author, series or publisher" aria-label="Search books">
+  </div>
+  </div>
+</header>
+<div class="navbar">
+  <nav class="months" id="months" aria-label="Jump to month"></nav>
+  <div class="navrow">
+    <p class="disclaimer">Covers, release dates and publishers shown are for the <b>UK editions</b>, as that's where I'm based.
+    <b>EU Bookshop.org</b> links are affiliate links, so buying through them gives me a small percentage of the sale.
+    If you use them, thank you so much. It supports me and this site, and helps keep Books and Tea with V going.</p>
+    <div class="views" role="group" aria-label="Layout">
+      <button type="button" data-view="hooks" aria-pressed="false">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="4" height="4" rx="1"/><rect x="2" y="11" width="4" height="4" rx="1"/><path d="M9 5h7M9 13h7" stroke-linecap="round"/></svg>
+        Hybrid</button>
+      <button type="button" data-view="covers" aria-pressed="true">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1"/></svg>
+        Covers</button>
+    </div>
+  </div>
+</div>
+
+<main id="shelves"><p class="status">Loading the calendar…</p></main>
+
+<dialog id="panel" aria-labelledby="pTitle"></dialog>
+
+<footer>Release dates can change — check the publisher before you pre-order. Updated live from the Book Release Calendar.</footer>
+
+<script>
+{
+// ===================== SETTINGS — the only part you normally need to edit =====================
+const CONFIG = {
+  // Your sheet, as JSON (opensheet turns a Google Sheet tab into JSON; /1 = the first tab)
+  SHEET_URL: 'https://opensheet.elk.sh/12GVPwfgkaVRrl9YbzyldCNDiJ46eghyCFlbMQq11bFE/1',
+  SHOW_PAST_MONTHS: false   // true = also show months that have already finished
+};
+// ==============================================================================================
+
+const $ = id => document.getElementById(id);
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let books = [];
+// Which layout is showing: 'covers' (the default every visit) or 'hooks' (the Hybrid view).
+let view = 'covers';
+
+// Text from the sheet is never trusted as HTML: esc() turns < > & " ' into safe characters
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// "16 Feb 2027" (how the sheet displays dates) → a real Date
+function parseDate(s) {
+  const m = String(s || '').trim().match(/^(\d{1,2})\s+([A-Za-z]{3})\w*\s+(\d{4})$/);
+  if (!m) return null;
+  const mon = SHORT.indexOf(m[2][0].toUpperCase() + m[2].slice(1, 3).toLowerCase());
+  return mon < 0 ? null : new Date(+m[3], mon, +m[1]);
+}
+
+// One sheet row → one tidy book object
+function toBook(r, i) {
+  const rawTitle = (r['Title'] || '').trim();
+  const kindle = /KINDLE ONLY/i.test(rawTitle);
+  return {
+    i,
+    isbn: (r['ISBN / Hardcover ID'] || '').replace(/[\s-]/g, ''),
+    title: rawTitle.replace(/\s*\(KINDLE ONLY\)\s*/i, ''),
+    author: r['Author(s)'] || '',
+    series: r['Series'] || '',
+    genres: r['Genres'] || '',
+    desc: r['Description'] || '',
+    hook: (r['Hook'] || '').trim().replace(/^["“”']+|["“”']+$/g, ''),   // quotes are added by the page
+    publisher: r['Publisher'] || '',
+    pages: r['Pages'] || '',
+    artist: r['Cover Artist'] && r['Cover Artist'] !== 'Unknown' ? r['Cover Artist'] : '',
+    artistUrl: r['Cover Artist URL'] || '',
+    shopEU: r['Shop EU'] || '',
+    shopUS: r['Shop US'] || '',
+    cover: r['Cover URL'] || '',
+    date: parseDate(r['Release Date']),
+    kindle
+  };
+}
+
+/**
+ * One shop button from a "Shop EU" / "Shop US" cell.
+ * The store name comes from the link itself (bookshop.org or amazon.), so the label is always right.
+ * Anything that isn't a link (e.g. "Unavailable") gives a greyed-out button that can't be clicked.
+ */
+function shopButton(cell, region) {
+  const url = String(cell || '').trim();
+  if (!/^https?:\/\//i.test(url)) {
+    return `<span class="btn off" aria-disabled="true">${region} store<small>Unavailable</small></span>`;
+  }
+  const isAmazon = /amazon\./i.test(url);
+  const store = isAmazon ? 'Amazon' : /bookshop\.org/i.test(url) ? 'Bookshop.org' : 'Shop';
+  // rel="sponsored" tells search engines it's an affiliate/shop link; noopener is a safety default for new tabs
+  return `<a class="btn${isAmazon ? ' amz' : ''}" href="${esc(url)}" target="_blank" rel="sponsored noopener">${store}<small>${region}</small></a>`;
+}
+
+function coverHTML(b, withDate) {
+  const inner = b.cover
+    ? `<img src="${esc(b.cover)}" alt="Cover of ${esc(b.title)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',innerHTML:this.dataset.ph}))" data-ph="${esc(phHTML(b))}">`
+    : `<div class="ph">${phHTML(b)}</div>`;
+  const date = withDate && b.date ? `<span class="date">${b.date.getDate()} ${SHORT[b.date.getMonth()]}</span>` : '';
+  const flag = b.kindle ? '<span class="flag">Kindle</span>' : '';
+  return `<div class="cover">${inner}${date}${flag}</div>`;
+}
+// A printed-looking placeholder for books without a cover yet
+const phHTML = b => `<strong>${esc(b.title)}</strong><small>${esc(b.author)}</small>`;
+
+// ----- Drawing the shelves -----
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const list = books.filter(b =>
+    (CONFIG.SHOW_PAST_MONTHS || b.date >= startOfMonth) &&
+    (!q || [b.title, b.author, b.series, b.publisher].join(' ').toLowerCase().includes(q))
+  );
+
+  // Group into months: { "2027-0": [books…], … }
+  const groups = new Map();
+  list.forEach(b => {
+    const key = b.date.getFullYear() + '-' + b.date.getMonth();
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(b);
+  });
+
+  $('months').innerHTML = [...groups].map(([key, g]) =>
+    `<a href="#m${key}">${SHORT[g[0].date.getMonth()]} ${g[0].date.getFullYear()}<b>${g.length}</b></a>`).join('');
+
+  $('shelves').innerHTML = groups.size === 0
+    ? `<p class="empty">No books match${q ? ' “' + esc(q) + '”' : ''}. Try a different search.</p>`
+    : [...groups].map(([key, g]) => `
+      <section class="month" id="m${key}">
+        <h2>${MONTHS[g[0].date.getMonth()]} ${g[0].date.getFullYear()} <span>${g.length} book${g.length > 1 ? 's' : ''}</span></h2>
+        <div class="grid${view === 'hooks' ? ' hooks' : ''}">${g.map(view === 'hooks' ? hookCard : coverCard).join('')}
+        </div>
+      </section>`).join('');
+}
+
+// The two card styles. render() picks one depending on `view`.
+const coverCard = b => `
+  <button class="book" data-i="${b.i}" aria-label="${esc(b.title)} by ${esc(b.author)}">
+    ${coverHTML(b, true)}
+    <h3>${esc(b.title)}</h3>
+    <div class="by">${esc(b.author)}</div>
+    ${b.series ? `<div class="ser">${esc(b.series)}</div>` : ''}
+  </button>`;
+
+// If a book has no hook yet, its panel shows the title and author instead.
+const hookCard = b => `
+  <button class="book hookcard" data-i="${b.i}" aria-label="${esc(b.title)} by ${esc(b.author)}">
+    ${coverHTML(b, true)}
+    <div class="panel">
+      ${b.hook
+        ? `<p class="hook">“${esc(b.hook)}”</p>`
+        : `<div class="pt">${esc(b.title)}</div><div class="pa">${esc(b.author)}</div>`}
+    </div>
+  </button>`;
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll('.views button').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.view === v));
+  render();
+}
+
+// ----- Detail panel -----
+function openBook(i) {
+  const b = books.find(x => x.i === i);
+  const fact = (label, value) => value ? `<dt>${label}</dt><dd>${esc(value)}</dd>` : '';
+  const when = b.date ? `${b.date.getDate()} ${MONTHS[b.date.getMonth()]} ${b.date.getFullYear()}` : '';
+  const paras = b.desc.split(/\r?\n\s*\r?\n|\r?\n/).filter(p => p.trim()).map(p => `<p>${esc(p)}</p>`).join('');
+  $('panel').innerHTML = `
+    <div class="dl">
+      ${coverHTML(b, false)}
+      <div>
+        <h2 id="pTitle">${esc(b.title)}</h2>
+        <div class="by" style="font-size:17px;margin-top:6px">${esc(b.author)}</div>
+        <dl class="facts">
+          ${fact('Out', when)}${fact('Series', b.series)}${fact('Publisher', b.publisher)}
+          ${fact('Pages', b.pages)}
+          ${b.artist ? `<dt>Cover art</dt><dd>${b.artistUrl
+              ? `<a href="${esc(b.artistUrl)}" target="_blank" rel="noopener">${esc(b.artist)}</a>`   // name links to their work
+              : esc(b.artist)}</dd>` : ''}
+        </dl>
+        <div class="desc">${paras || '<p class="note">No description yet.</p>'}</div>
+        <div class="actions">
+          ${shopButton(b.shopEU, 'EU')}
+          ${shopButton(b.shopUS, 'US')}
+          <button class="btn ghost" id="close">Close</button>
+        </div>
+      </div>
+    </div>`;
+  $('panel').showModal();
+  $('close').focus();
+}
+
+// ----- Events -----
+$('shelves').addEventListener('click', e => {
+  const card = e.target.closest('.book');
+  if (card) openBook(+card.dataset.i);
+});
+$('panel').addEventListener('click', e => {
+  if (e.target.id === 'close' || e.target === $('panel')) $('panel').close();   // button or backdrop
+});
+$('q').addEventListener('input', render);
+document.querySelectorAll('.views button').forEach(btn => btn.addEventListener('click', () => setView(btn.dataset.view)));
+
+// ----- Load the sheet -----
+fetch(CONFIG.SHEET_URL)
+  .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+  .then(rows => {
+    books = rows.map(toBook).filter(b => b.title && b.date)   // skip blank and WEEK rows
+                .sort((a, b) => a.date - b.date);
+    const upcoming = books.filter(b => CONFIG.SHOW_PAST_MONTHS || b.date >= new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    $('sum').textContent = upcoming.length
+      ? `${upcoming.length} books on the way, from ${MONTHS[upcoming[0].date.getMonth()]} ${upcoming[0].date.getFullYear()} to ${MONTHS[upcoming.at(-1).date.getMonth()]} ${upcoming.at(-1).date.getFullYear()}. Tap a cover for the details.`
+      : 'No upcoming books yet.';
+    render();
+  })
+  .catch(() => {
+    $('sum').textContent = 'The calendar couldn’t load right now.';
+    $('shelves').innerHTML = '<p class="status">Couldn’t reach the book sheet. Check your connection and refresh the page.</p>';
+  });
+}
+</script>
+</body>
+</html>
