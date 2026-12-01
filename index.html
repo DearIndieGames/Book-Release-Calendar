@@ -212,10 +212,10 @@
             opacity: .75;
         }
 
-        /* Disclaimer + view switch row */
+        /* Disclaimer + view switch view toggle */
         .navrow {
             display: grid;
-            grid-template-columns: minmax(0, 4fr) minmax(max-content, 1fr);   /* 80/20; switch column never narrower than the switch */
+            grid-template-columns: minmax(0, 4fr) minmax(max-content, 1fr);   /* 80/20; switch view column never narrower than the switch */
             align-items: center;
             gap: 20px;
             padding: 0 max(5vw, 16px, calc((100% - 1240px) / 2)) 14px;
@@ -225,7 +225,7 @@
             justify-self: end;
         }
 
-        /* Phones: switch moves under the disclaimer */
+        /* Phones */
         @media (max-width: 760px) {
             .navrow {
                 grid-template-columns: minmax(0, 1fr);
@@ -240,7 +240,7 @@
         .disclaimer {
             margin: 0;
             color: #dfe6f0;
-            font-size: 13px;
+            font-size: 14px;
             line-height: 1.5;
         }
 
