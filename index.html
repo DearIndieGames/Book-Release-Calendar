@@ -795,7 +795,7 @@
              6. View switch
              7. Detail panel
              8. Events (clicks and typing)
-             9. Loading the sheet
+             9. Loading the sheet (from Google, as CSV)
            ===================================================================== */
 
 
@@ -803,8 +803,10 @@
            1. SETTINGS — the only part you normally need to edit
            --------------------------------------------------------------------- */
         const CONFIG = {
-            // Your sheet, as JSON (opensheet turns a Google Sheet tab into JSON; /1 = the first tab)
-            SHEET_URL: 'https://opensheet.elk.sh/12GVPwfgkaVRrl9YbzyldCNDiJ46eghyCFlbMQq11bFE/1',
+            // Your sheet, straight from Google as CSV (no middleman service).
+            // The long ID is from your sheet's address; gid=0 = the first tab.
+            // To use another tab, change gid to the number after "gid=" in that tab's address.
+            SHEET_URL: 'https://docs.google.com/spreadsheets/d/12GVPwfgkaVRrl9YbzyldCNDiJ46eghyCFlbMQq11bFE/gviz/tq?tqx=out:csv&gid=0',
 
             // true = also show months that have already finished
             SHOW_PAST_MONTHS: false
@@ -838,6 +840,41 @@
             '"': '&quot;',
             "'": '&#39;'
         }[c]));
+
+        /**
+         * CSV text → a list of rows, each one an object keyed by the column headers,
+         * e.g. { 'Title': 'Den', 'Author(s)': 'Joe Evans', … }
+         * Handles commas, quotes and line breaks inside cells (descriptions have all three).
+         */
+        function parseCSV(text) {
+            const rows = [];
+            let row = [];
+            let cell = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+
+                if (inQuotes) {
+                    if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }   // "" inside quotes = one "
+                    else if (ch === '"') inQuotes = false;                       // closing quote
+                    else cell += ch;
+                }
+                else if (ch === '"') inQuotes = true;                            // opening quote
+                else if (ch === ',') { row.push(cell); cell = ''; }              // next cell
+                else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }   // next row
+                else if (ch !== '\r') cell += ch;
+            }
+            if (cell || row.length) { row.push(cell); rows.push(row); }          // last row
+
+            // First row = headers. Turn every other row into { header: value }.
+            const headers = rows.shift() || [];
+            return rows.map(r => {
+                const obj = {};
+                headers.forEach((h, i) => { if (h) obj[h] = r[i] || ''; });      // skip blank header columns
+                return obj;
+            });
+        }
 
         // "16 Feb 2027" (how the sheet displays dates) → a real Date
         function parseDate(s) {
@@ -1079,9 +1116,10 @@
         fetch(CONFIG.SHEET_URL)
             .then(res => {
                 if (!res.ok) throw new Error(res.status);
-                return res.json();
+                return res.text();
             })
-            .then(rows => {
+            .then(text => {
+                const rows = parseCSV(text);   // CSV → the same list of rows as before
                 // Skip blank and WEEK rows, then sort by release date
                 books = rows
                     .map(toBook)
