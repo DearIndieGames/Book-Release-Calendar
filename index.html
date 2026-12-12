@@ -37,20 +37,23 @@
             color-scheme: light dark;
 
             /* Banner colours */
-            --slate: #3e587e;           /* banner background */
-            --slate-2: #4d6a94;         /* lighter slate for chips and toggles */
-            --slate-ink: #26384f;       /* dark slate for text on peach */
-            --peach: #efc39e;           /* "Books and Tea" lettering */
-            --pink: #fcb3b6;            /* the mug */
-            --book: #3769ae;            /* the blue book */
+            --slate: #162b54;           /* banner's trim */
+            --slate-2: #2b4677;         /* lighter navy for chips and toggles */
+            --slate-ink: #14264a;       /* dark navy for text on books */
+            --wall: #f4d4a8;           /* wall background */
+            --brass: #e0a55d;            /* brass plaque */
+            --book: #3b5487;            /* the blue book */
 
             /* Page colours (light, dark) */
-            --bg: light-dark(#ffffff, #18222f);
-            --card: light-dark(#f3f5f9, #212e3f);
-            --ink: light-dark(#1e2a3a, #eef2f7);
-            --muted: light-dark(#5a6678, #a9b5c6);
-            --line: light-dark(#dde3ec, #2c3b50);
-            --link: light-dark(#3769ae, #9dbcf0);
+            --bg: light-dark(#fbf3e6, #162b54);
+            --card: light-dark(#f3e6d0, #1f3765);
+            --ink: light-dark(#1b2a44, #f3ead9);
+            --muted: light-dark(#5e6675, #b9b2a3);
+            --line: light-dark(#e6d6bc, #2b4677);
+            --link: light-dark(#2f4d86, #a9c1ee);
+        }
+
+            --banner-phone-visible: 80%;
         }
 
         /* Forced light or dark theme (set by the viewer) */
@@ -100,7 +103,7 @@
 
         /* Keyboard focus ring */
         :focus-visible {
-            outline: 3px solid var(--pink);
+            outline: 3px solid var(--brass);
             outline-offset: 2px;
         }
 
@@ -116,21 +119,30 @@
         .banner {
             display: block;
             width: 100%;
-            max-width: 1240px;
             height: auto;
             margin: 0 auto;
             aspect-ratio: 2048 / 600;   /* the banner's own shape, so the page doesn't jump while it loads */
+            object-fit: cover;
+            obeject-position: center;
+        }
+
+        /* Phones: a taller box than the banner's own shape, so object-fit: cover
+           crops the sides. Change --banner-phone-visible in section 1 to adjust. */
+        @media (max-width: 600px) {
+            .banner {
+                aspect-ratio: calc(2048 / 600 * var(--banner-phone-visible) / 100%);
+            }
         }
 
         .intro {
-            max-width: 1240px;
+            max-width: min(1240px, 100% - 2 * max(5vw, 16px));
             margin: 0 auto;
             padding-top: clamp(8px, 2vw, 20px);
         }
 
         .top h1 {
             max-width: 32ch;
-            color: var(--peach);
+            color: var(--wall);
             font-size: clamp(28px, 4.4vw, 44px);
             font-weight: 800;
         }
@@ -201,7 +213,7 @@
         }
 
         .months a:hover {
-            background: var(--peach);
+            background: var(--wall);
             color: var(--slate-ink);
         }
 
@@ -244,7 +256,7 @@
         }
 
         .disclaimer b {
-            color: var(--peach);
+            color: var(--wall);
         }
 
 
@@ -379,7 +391,7 @@
         }
 
         .ph strong {
-            color: var(--peach);
+            color: var(--wall);
             font: 800 18px/1.15 Poppins, sans-serif;
             letter-spacing: -.01em;
         }
@@ -410,7 +422,7 @@
             bottom: 8px;
             padding: 2px 8px;
             border-radius: 6px;
-            background: var(--pink);
+            background: var(--brass);
             color: var(--slate-ink);
             font-size: 13px;
             font-weight: 700;
@@ -508,7 +520,7 @@
             margin-left: -18px;                /* tucks the panel under the cover's edge */
             padding: 18px 16px 18px 32px;
             overflow: hidden;
-            border: 5px solid var(--peach);
+            border: 5px solid var(--wall);
             border-radius: 4px;
             background: var(--slate);
             color: #fff;
@@ -541,7 +553,7 @@
 
         /* No hook yet: title and author show instead */
         .panel .pt {
-            color: var(--peach);
+            color: var(--wall);
             font: 800 17px/1.2 Poppins, sans-serif;
         }
 
@@ -632,14 +644,14 @@
             margin-top: 18px;
         }
 
-        /* Default: peach (Bookshop.org) */
+        /* Default: wall (Bookshop.org) */
         .btn {
             display: inline-flex;
             align-items: center;
             min-height: 44px;
             padding: 0 18px;
             border-radius: 12px;
-            background: var(--peach);
+            background: var(--wall);
             color: var(--slate-ink);
             font-weight: 700;
             text-decoration: none;
