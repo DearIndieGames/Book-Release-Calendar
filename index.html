@@ -51,7 +51,6 @@
             --muted: light-dark(#5e6675, #b9b2a3);
             --line: light-dark(#e6d6bc, #2b4677);
             --link: light-dark(#2f4d86, #a9c1ee);
-        }
 
             --banner-phone-visible: 80%;
         }
@@ -121,7 +120,7 @@
             width: 100%;
             height: auto;
             margin: 0 auto;
-            aspect-ratio: 2048 / 600;   /* the banner's own shape, so the page doesn't jump while it loads */
+            aspect-ratio: 1600 / 400;   /* the banner's own shape, so the page doesn't jump while it loads */
             object-fit: cover;
             obeject-position: center;
         }
@@ -130,7 +129,7 @@
            crops the sides. Change --banner-phone-visible in section 1 to adjust. */
         @media (max-width: 600px) {
             .banner {
-                aspect-ratio: calc(2048 / 600 * var(--banner-phone-visible) / 100%);
+                aspect-ratio: calc(1600 / 400 * var(--banner-phone-visible) / 100%);
             }
         }
 
