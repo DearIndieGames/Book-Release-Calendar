@@ -846,8 +846,11 @@
 
             <div class="tools">
                 <input class="search" id="q" type="search"
+                       autocomplete="off" list="tagList"
                        placeholder="Search title, author, or trope like “found family”"
                        aria-label="Search books">
+                    <!-- Tag suggestions for the search box, filled by the script (section 11) -->
+                <datalist id="tagList"></datalist>
             </div>
 
             <!-- Filled in by the script when a search matches tags (script section 11) -->
@@ -1380,6 +1383,7 @@
                 
                 // Build the search lookup (section 11). Needs `books`, so it comes after them.
                 buildTagIndex(parseCSV(tagsText));
+                fillTagList();
 
                 // Summary line under the heading
                 const upcoming = books.filter(b =>
@@ -1480,11 +1484,17 @@
             return found;
         }
 
+        // Does a book's tag count as one of these tags? True for the tag itself, and for an
+        // older name the database lists under "Also matches" ('prose' counts as 'lyrical prose').
+        function tagFits(bookTag, set) {
+            return set.has(bookTag) || [...(tagIndex.get(bookTag) || [])].some(t => set.has(t));
+        }
+        
         // Does this book fit the search?
         function matchesSearch(b, search) {
             // Every tag searched for: the book needs at least one of the tags it means
-            const tagsOk = search.tags.every(set => b.tags.some(t => set.has(t)));
-
+            const tagsOk = search.tags.every(set => b.tags.some(t => tagFits(t, set)));
+            
             // Every other word: found in the title, author, series, publisher, genre or tags
             const text = tidy([b.title, b.author, b.series, b.publisher, b.genres, ...b.tags].join(' '));
             const wordsOk = search.words.every(w => text.includes(w));
@@ -1492,6 +1502,19 @@
             return tagsOk && wordsOk;
         }
 
+        // Fill the search box's suggestion list: database tags that at least one book has,
+        // most popular first. (A book tagged 'prose' counts for 'lyrical prose'.)
+        function fillTagList() {
+            const used = new Set();
+            books.forEach(b => b.tags.forEach(t => (tagIndex.get(t) || []).forEach(tag => used.add(tag))));
+
+            $('tagList').innerHTML = [...tagRank.keys()]
+                .filter(tag => used.has(tag))
+                .sort((x, y) => tagRank.get(x) - tagRank.get(y))
+                .map(tag => `<option value="${esc(tag)}"></option>`)
+                .join('');
+        }
+        
         // A tag's ranking. A tag that isn't in the database itself ('prose') borrows the
         // best ranking of the tags it's another name for ('lyrical prose'). Unknown = last.
         function rankOf(tag) {
@@ -1502,7 +1525,7 @@
 
         // A book's top tags: the ones matching the current search first, then the most popular
         function topTags(b, count = 4) {
-            const searched = b.tags.filter(t => lastSearch.tags.some(set => set.has(t)));
+            const searched = b.tags.filter(t => lastSearch.tags.some(set => tagFits(t, set)));
             const rest = b.tags
                 .filter(t => !searched.includes(t))
                 .sort((x, y) => rankOf(x) - rankOf(y));
