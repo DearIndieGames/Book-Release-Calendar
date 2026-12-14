@@ -162,6 +162,21 @@
             margin-top: 22px;
         }
 
+                /* "Showing books tagged: dragons + spice" under the search box */
+        .hint {
+            margin: 10px 0 0;
+            color: #e6dccb;
+            font-size: 14px;
+        }
+
+        .hint b {
+            color: var(--wall);
+        }
+
+        .hint[hidden] {
+            display: none;
+        }
+        
         .search {
             flex: 1 1 260px;
             min-height: 44px;
@@ -831,9 +846,13 @@
 
             <div class="tools">
                 <input class="search" id="q" type="search"
-                       placeholder="Search title, author, series or publisher"
+                       placeholder="Search title, author, or trope like “found family”"
                        aria-label="Search books">
             </div>
+
+            <!-- Filled in by the script when a search matches tags (script section 11) -->
+            <p class="hint" id="hint" aria-live="polite" hidden></p>
+            
         </div>
 
     </header>
@@ -933,6 +952,7 @@
              8. Events (clicks and typing)
              9. Floating month picker (phones and tablets)
             10. Loading the sheet (from Google, as CSV)
+            11. Tag search (uses the hidden tag database)
            ===================================================================== */
 
 
@@ -946,7 +966,11 @@
             SHEET_URL: 'https://docs.google.com/spreadsheets/d/12GVPwfgkaVRrl9YbzyldCNDiJ46eghyCFlbMQq11bFE/export?format=csv&gid=0',
 
             // true = also show months that have already finished
-            SHOW_PAST_MONTHS: false
+            SHOW_PAST_MONTHS: true,
+
+            // The tag database: the "Tags" tab of the same sheet (columns: Tag, Genre, Category, Also matches).
+            // Change PASTE_TAGS_GID to the number after "gid=" in that tab's address. Leave '' to search without it.
+            TAGS_URL: 'https://docs.google.com/spreadsheets/d/12GVPwfgkaVRrl9YbzyldCNDiJ46eghyCFlbMQq11bFE/export?format=csv&gid=73275956'
         };
 
 
@@ -1038,6 +1062,7 @@
                 author:    r['Author(s)'] || '',
                 series:    r['Series'] || '',
                 genres:    r['Genres'] || '',
+                tags:      String(r['Tags'] || '').toLowerCase().split(',').map(t => t.trim()).filter(Boolean),   // never shown, only searched
                 desc:      r['Description'] || '',
                 hook:      (r['Hook'] || '').trim().replace(/^["“”']+|["“”']+$/g, ''),   // quotes are added by the page
                 publisher: r['Publisher'] || '',
@@ -1123,10 +1148,13 @@
             const q = $('q').value.trim().toLowerCase();
             const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-            // Keep upcoming books that match the search
+            // Work out which tags the search names (section 11), then keep upcoming books that match
+            const search = readSearch(q);
+            showHint(search);
+
             const list = books.filter(b =>
                 (CONFIG.SHOW_PAST_MONTHS || b.date >= startOfMonth) &&
-                (!q || [b.title, b.author, b.series, b.publisher].join(' ').toLowerCase().includes(q))
+                matchesSearch(b, search)
             );
 
             // Group into months: { "2027-0": [books…], … }
@@ -1325,18 +1353,30 @@
         /* ---------------------------------------------------------------------
            10. LOADING THE SHEET
            --------------------------------------------------------------------- */
-        fetch(CONFIG.SHEET_URL)
-            .then(res => {
+        // The tag database is optional: if it fails to load, search still works on titles, authors and tags
+        const loadTags = CONFIG.TAGS_URL
+            ? fetch(CONFIG.TAGS_URL).then(res => res.ok ? res.text() : '').catch(() => '')
+            : Promise.resolve('');
+
+        // Load the books and the tag database at the same time
+        Promise.all([
+            fetch(CONFIG.SHEET_URL).then(res => {
                 if (!res.ok) throw new Error(res.status);
                 return res.text();
-            })
-            .then(text => {
+            }),
+            loadTags
+        ])
+            .then(([text, tagsText]) => {
                 const rows = parseCSV(text);   // CSV → the same list of rows as before
+                
                 // Skip blank and WEEK rows, then sort by release date
                 books = rows
                     .map(toBook)
                     .filter(b => b.title && b.date)
                     .sort((a, b) => a.date - b.date);
+                
+                // Build the search lookup (section 11). Needs `books`, so it comes after them.
+                buildTagIndex(parseCSV(tagsText));
 
                 // Summary line under the heading
                 const upcoming = books.filter(b =>
@@ -1353,6 +1393,101 @@
                 $('sum').textContent = 'The calendar couldn’t load right now.';
                 $('shelves').innerHTML = '<p class="status">Couldn’t reach the book sheet. Check your connection and refresh the page.</p>';
             });
+
+        /* ---------------------------------------------------------------------
+           11. TAG SEARCH
+           The tag database is never shown. It turns what people type into tags:
+             "lovecraftian"        → cosmic horror, weird fiction
+             "rivals to lovers"    → enemies to lovers
+             "dragons spicy"       → dragons AND spice
+           A book must have every tag searched for. Words that aren't tags
+           (a title, an author) are searched as plain text.
+           --------------------------------------------------------------------- */
+
+        // Search term → the tags it means, e.g. 'lovecraftian' → Set { 'cosmic horror', 'weird fiction' }
+        const tagIndex = new Map();
+
+        // Filler words that are ignored if they aren't part of a tag: "dragons and spice"
+        const IGNORE = ['and', 'with', 'or', 'the', 'a', 'an', 'of', 'in', 'book', 'books'];
+
+        // Lowercase, straight apostrophes, single spaces
+        const tidy = s => String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+
+        // Add one search term that points to a tag
+        function addTerm(term, tag) {
+            term = tidy(term);
+            if (!term) return;
+            if (!tagIndex.has(term)) tagIndex.set(term, new Set());
+            tagIndex.get(term).add(tidy(tag));
+        }
+
+        // Fill tagIndex from the database rows, plus every tag the books already use
+        function buildTagIndex(rows) {
+            rows.forEach(r => {
+                addTerm(r['Tag'], r['Tag']);                                     // the tag itself
+                String(r['Also matches'] || '').split(',')
+                    .forEach(alias => addTerm(alias, r['Tag']));                 // its other names
+            });
+            books.forEach(b => b.tags.forEach(t => addTerm(t, t)));             // tags not in the database yet
+        }
+
+        /**
+         * What was typed → { tags: [Set, Set…], words: […], labels: […] }
+         * Commas split searches ("slow burn, dragons"). Within each part, the longest
+         * run of words that is a known term wins, so "enemies to lovers" isn't read
+         * as "enemies" + "lovers".
+         */
+        function readSearch(q) {
+            const found = { tags: [], words: [], labels: [] };
+
+            tidy(q).split(',').forEach(part => {
+                const words = part.split(' ').filter(Boolean);
+                let i = 0;
+
+                while (i < words.length) {
+                    let matched = false;
+
+                    // Try the longest phrase starting at word i first, then shorter ones
+                    for (let j = words.length; j > i; j--) {
+                        const phrase = words.slice(i, j).join(' ');
+                        if (tagIndex.has(phrase)) {
+                            const tags = tagIndex.get(phrase);
+                            found.tags.push(tags);
+                            found.labels.push([...tags].join(' or '));
+                            i = j;
+                            matched = true;
+                            break;
+                        }
+                    }
+
+                    if (!matched) {
+                        if (!IGNORE.includes(words[i])) found.words.push(words[i]);
+                        i++;
+                    }
+                }
+            });
+
+            return found;
+        }
+
+        // Does this book fit the search?
+        function matchesSearch(b, search) {
+            // Every tag searched for: the book needs at least one of the tags it means
+            const tagsOk = search.tags.every(set => b.tags.some(t => set.has(t)));
+
+            // Every other word: found in the title, author, series, publisher, genre or tags
+            const text = tidy([b.title, b.author, b.series, b.publisher, b.genres, ...b.tags].join(' '));
+            const wordsOk = search.words.every(w => text.includes(w));
+
+            return tagsOk && wordsOk;
+        }
+
+        // "Showing books tagged: dragons + spice". Empty this function to hide the line.
+        function showHint(search) {
+            $('hint').hidden = search.labels.length === 0;
+            $('hint').innerHTML = 'Showing books tagged: ' +
+                search.labels.map(l => `<b>${esc(l)}</b>`).join(' + ');
+        }
     }
     </script>
 
