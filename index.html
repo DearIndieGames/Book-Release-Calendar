@@ -834,8 +834,8 @@
 
         <!-- Banner hosted on Google Drive. If the first address fails, the second one is tried. -->
         <img class="banner"
-             src="https://lh3.googleusercontent.com/d/1bz-HgD3NitB7YvjYEnGxsvYFGB_WSRCb=w2048"
-             onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1bz-HgD3NitB7YvjYEnGxsvYFGB_WSRCb&amp;sz=w2048'"
+             src="https://lh3.googleusercontent.com/d/1_L6t0LoEg4ICme1GZfZicBmLASrdE1Oj=w1600"
+             onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1_L6t0LoEg4ICme1GZfZicBmLASrdE1Oj&amp;sz=w1600'"
              alt="Uncharted Shelves">
 
         <div class="intro">
@@ -1150,6 +1150,7 @@
 
             // Work out which tags the search names (section 11), then keep upcoming books that match
             const search = readSearch(q);
+            lastSearch = search;
             showHint(search);
 
             const list = books.filter(b =>
@@ -1238,6 +1239,8 @@
                         <div class="by" style="font-size:17px;margin-top:6px">${esc(b.author)}</div>
 
                         <dl class="facts">
+                            ${fact('Genre', b.genres)}
+                            ${fact('Tags', topTags(b).join(', '))}
                             ${fact('Out', when)}${fact('Series', b.series)}${fact('Publisher', b.publisher)}
                             ${fact('Pages', b.pages)}
                             ${b.artist ? `<dt>Cover art</dt><dd>${artist}</dd>` : ''}
@@ -1407,6 +1410,12 @@
         // Search term → the tags it means, e.g. 'lovecraftian' → Set { 'cosmic horror', 'weird fiction' }
         const tagIndex = new Map();
 
+        // Tag → its Hardcover ranking (1 = most popular), from the Ranking column
+        const tagRank = new Map();
+
+        // The last search, so the detail panel knows which tags were searched for
+        let lastSearch = { tags: [], words: [], labels: [] };
+
         // Filler words that are ignored if they aren't part of a tag: "dragons and spice"
         const IGNORE = ['and', 'with', 'or', 'the', 'a', 'an', 'of', 'in', 'book', 'books'];
 
@@ -1425,6 +1434,7 @@
         function buildTagIndex(rows) {
             rows.forEach(r => {
                 addTerm(r['Tag'], r['Tag']);                                     // the tag itself
+                tagRank.set(tidy(r['Tag']), Number(r['Ranking']) || Infinity);   // its popularity
                 String(r['Also matches'] || '').split(',')
                     .forEach(alias => addTerm(alias, r['Tag']));                 // its other names
             });
@@ -1482,6 +1492,23 @@
             return tagsOk && wordsOk;
         }
 
+        // A tag's ranking. A tag that isn't in the database itself ('prose') borrows the
+        // best ranking of the tags it's another name for ('lyrical prose'). Unknown = last.
+        function rankOf(tag) {
+            if (tagRank.has(tag)) return tagRank.get(tag);
+            const meanings = tagIndex.get(tag) || new Set();
+            return Math.min(Infinity, ...[...meanings].map(t => tagRank.get(t) ?? Infinity));
+        }
+
+        // A book's top tags: the ones matching the current search first, then the most popular
+        function topTags(b, count = 4) {
+            const searched = b.tags.filter(t => lastSearch.tags.some(set => set.has(t)));
+            const rest = b.tags
+                .filter(t => !searched.includes(t))
+                .sort((x, y) => rankOf(x) - rankOf(y));
+            return [...searched, ...rest].slice(0, count);
+        }
+        
         // "Showing books tagged: dragons + spice". Empty this function to hide the line.
         function showHint(search) {
             $('hint').hidden = search.labels.length === 0;
